@@ -3,8 +3,8 @@
 window.PORTFOLIO_DATA = {
   "author": "竹溪",
   "platform": "COSMO Code",
-  "updatedAt": "2026-12-04 10:00:00",
-  "total": 25,
+  "updatedAt": "2026-12-05 10:00:00",
+  "total": 27,
   "categories": [
     {
       "code": "factory-build",
@@ -19,7 +19,7 @@ window.PORTFOLIO_DATA = {
     {
       "code": "production-mgmt",
       "name": "生产管理",
-      "count": 3
+      "count": 4
     },
     {
       "code": "production-ops",
@@ -39,7 +39,7 @@ window.PORTFOLIO_DATA = {
     {
       "code": "other",
       "name": "其他",
-      "count": 9
+      "count": 10
     }
   ],
   "projects": [
@@ -179,6 +179,24 @@ window.PORTFOLIO_DATA = {
       "views": 6,
       "likes": 0,
       "date": "2026-09-24"
+    },
+    {
+      "id": "97768280-efbb-11f1-8511-9a0ab0477b86",
+      "name": "轻舟进销存系统",
+      "cat": "production-mgmt",
+      "catName": "生产管理",
+      "subs": [
+        "仓储智能管理",
+        "生产进度跟踪",
+        "业务财务一体化管理"
+      ],
+      "desc": "三端同步的轻量进销存，语音拍照即可完成出入库与台账管理",
+      "img": "https://code.cosmoplat.cn/oss/monkeycode-ai/website/5f2956e0-746f-11f1-b4db-5275eba6a0f6_05692dc8efecbdc8ba50a4d17e777e6d.jpg",
+      "url": "https://8000-5c9a99f637d46738.code.cosmoplat.cn",
+      "detail": "https://code.cosmoplat.cn/console/app-detail/97768280-efbb-11f1-8511-9a0ab0477b86",
+      "views": 0,
+      "likes": 0,
+      "date": "2026-12-04"
     },
     {
       "id": "0e3b7156-8ee5-11f1-b4d5-5275eba6a0f6",
@@ -459,6 +477,22 @@ window.PORTFOLIO_DATA = {
       "views": 5,
       "likes": 3,
       "date": "2026-09-10"
+    },
+    {
+      "id": "cae18efa-efb9-11f1-b9f8-9a0ab0477b86",
+      "name": "易采云采购管理平台",
+      "cat": "other",
+      "catName": "其他",
+      "subs": [
+        "其他场景"
+      ],
+      "desc": "一站式数字化采购平台，覆盖从需求到结算的全流程协同管控",
+      "img": "https://code.cosmoplat.cn/oss/monkeycode-ai/website/5f2956e0-746f-11f1-b4db-5275eba6a0f6_1aa49439524c3bf2294fadd2c2b35534.jpg",
+      "url": "https://3001-5bddf284e8eeea13.code.cosmoplat.cn",
+      "detail": "https://code.cosmoplat.cn/console/app-detail/cae18efa-efb9-11f1-b9f8-9a0ab0477b86",
+      "views": 0,
+      "likes": 0,
+      "date": "2026-12-04"
     }
   ]
 };

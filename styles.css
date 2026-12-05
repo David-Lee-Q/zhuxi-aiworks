@@ -247,12 +247,12 @@ a {
   font-size: 1.05rem;
 }
 
-.logo__mark {
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  font-weight: 800;
+.logo__icon {
+  width: 30px;
+  height: 30px;
+  display: block;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 10px 20px rgba(34, 211, 238, 0.18));
 }
 
 .logo__dot {
@@ -1115,9 +1115,18 @@ a {
 }
 
 .footer__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-mono);
   font-weight: 700;
   color: var(--muted);
+}
+
+.footer__icon {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .footer__copy {
