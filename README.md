@@ -37,6 +37,8 @@
 - **真实作品数据** - 从 COSMO Code 应用中心同步已发布应用
 - **分类筛选** - 按平台分类浏览作品
 - **作品搜索** - 支持按应用名称、描述、分类和标签搜索
+- **排序与置顶** - 默认按发布时间倒序，支持在作品卡片上手动置顶 / 取消置顶
+- **云端置顶状态** - 置顶和排序状态保存到服务内 SQLite，便于多设备读取同一状态
 - **自动同步** - 支持手动同步与每天 `10:00` 定时同步
 - **预览服务** - 固定 `8000` 端口启动，根路径访问首页
 - **选区 Inspector** - 预览页支持点选元素，辅助定位前端样式问题
@@ -50,7 +52,7 @@
 | HTML5 | 页面结构与内容承载 |
 | CSS3 | 视觉样式、响应式布局、立体方糖样式 |
 | Vanilla JavaScript | 导航、动画、作品渲染、分类筛选与搜索 |
-| Node.js | 静态预览服务器与 Inspector 脚本注入 |
+| Node.js | 静态预览服务器、Inspector 脚本注入与置顶状态 API |
 | Python 3 | COSMO Code 数据同步与定时调度 |
 | Bash | 服务启动、停止与端口释放 |
 
@@ -120,6 +122,9 @@ bash stop.sh
         <li>展示 COSMO Code 平台已发布应用</li>
         <li>按平台分类筛选</li>
         <li>支持关键词搜索</li>
+        <li>默认按发布时间倒序</li>
+        <li>卡片上支持置顶 / 取消置顶</li>
+        <li>置顶状态通过 `/api/pins` 保存到 SQLite</li>
         <li>展示浏览量、点赞数、体验入口与详情入口</li>
       </ul>
     </td>
@@ -158,6 +163,9 @@ python3 scripts/update_projects.py
 - 仅保留 `status` 为 `approved` 的应用
 - 按平台分类聚合
 - 输出到 `data/projects.js`
+- `data/pins.js` 可作为初始置顶默认值，不会被自动同步覆盖
+- 页面卡片上的置顶操作通过 `/api/pins` 保存到 SQLite
+- 浏览器本地存储仅作为云端接口不可用时的临时缓存
 
 `data/projects.js` 是自动生成文件，不建议手工编辑。
 
@@ -182,13 +190,29 @@ nohup python3 scripts/scheduler.py > .runtime/scheduler.log 2>&1 &
 
 ## 数据存储
 
-本项目不使用数据库。作品数据以静态 JS 文件形式保存在：
+作品数据以静态 JS 文件形式保存在：
 
 ```text
 data/projects.js
+data/pins.js
 ```
 
-页面运行时读取 `window.PORTFOLIO_DATA` 渲染作品列表。
+置顶和排序状态保存在服务内 SQLite：
+
+```text
+.runtime/portfolio.db
+```
+
+预览服务器提供：
+
+```text
+GET /api/pins
+PUT /api/pins
+```
+
+页面运行时读取 `window.PORTFOLIO_DATA` 渲染作品列表，并优先从 `/api/pins` 读取云端置顶状态。`data/pins.js` 只作为云端状态为空时的初始默认值；浏览器本地存储用于接口不可用时兜底。未置顶作品按发布时间倒序展示。
+
+当前选择 SQLite，数据保存在容器内 `.runtime/` 目录；容器重建或任务删除后可能丢失。若需要长期跨环境保留，建议切换平台托管 MySQL。
 
 ---
 
@@ -203,6 +227,8 @@ data/projects.js
 | `BASE` | `scripts/update_projects.py` | COSMO Code 平台地址 |
 | `PAGE_SIZE` | `scripts/update_projects.py` | 发布列表分页大小 |
 | `MAX_PAGES` | `scripts/update_projects.py` | 最大拉取页数 |
+| `PORTFOLIO_PINS` | `data/pins.js` | 可选初始置顶列表，支持项目 `id` 或名称 |
+| `portfolio.db` | `.runtime/` | SQLite 数据库，保存云端置顶和排序状态 |
 
 ---
 
@@ -217,9 +243,14 @@ data/projects.js
 ├── stop.sh
 ├── README.md
 ├── assets/
-│   └── wechat-qr.jpg
+│   ├── wechat-qr.jpg
+│   ├── logo.svg
+│   ├── logo.jpg
+│   ├── favicon.png
+│   └── apple-touch-icon.png
 ├── data/
-│   └── projects.js
+│   ├── projects.js
+│   └── pins.js
 └── scripts/
     ├── serve-preview.mjs
     ├── preview-inspector.js

@@ -39,7 +39,7 @@ fi
 
 # 4) 启动服务（后台常驻，不使用 timeout）
 echo "[start] 启动预览服务，端口 $PORT ..."
-nohup node "$SERVE_SCRIPT" "$PORT" "$ROOT_DIR" >"$LOG_FILE" 2>&1 &
+nohup node --no-warnings "$SERVE_SCRIPT" "$PORT" "$ROOT_DIR" >"$LOG_FILE" 2>&1 &
 SERVER_PID=$!
 echo "$SERVER_PID" >"$PID_FILE"
 

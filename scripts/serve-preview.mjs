@@ -36,10 +36,13 @@ import http from "node:http"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { DatabaseSync } from "node:sqlite"
 
 const INSPECTOR_ROUTE = "/__cosmo/preview-inspector.js"
 const PLATFORM_SCRIPT_PATH = "/static/preview-inspector.js"
 const INSPECTOR_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "preview-inspector.js")
+const PIN_API_ROUTE = "/api/pins"
+const PIN_STORAGE_KEY = "pinnedKeys"
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -73,12 +76,106 @@ const configuredPlatformOrigin = normalizeOrigin(
     process.env.COSMO_PLATFORM_ORIGIN ||
     "",
 )
+const dbFile = path.join(root, ".runtime", "portfolio.db")
+fs.mkdirSync(path.dirname(dbFile), { recursive: true })
+const db = new DatabaseSync(dbFile)
+db.exec(
+  "CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)",
+)
+const getPinRow = db.prepare(
+  "SELECT value, updated_at FROM site_settings WHERE key = ?",
+)
+const upsertPinRow = db.prepare(
+  "INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+)
+
 /** 上次使用的注入模式：只在模式变化时打日志，避免刷屏 */
 let lastInjectMode = ""
 
 function sendText(response, statusCode, text) {
   response.writeHead(statusCode, { "Content-Type": "text/plain; charset=utf-8" })
   response.end(text)
+}
+
+function sendJson(response, statusCode, payload) {
+  response.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  })
+  response.end(JSON.stringify(payload))
+}
+
+function readJsonBody(request) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    const chunks = []
+    request.on("data", (chunk) => {
+      size += chunk.length
+      if (size > 64 * 1024) {
+        reject(new Error("body too large"))
+        request.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    request.on("end", () => {
+      try {
+        const text = Buffer.concat(chunks).toString("utf8")
+        resolve(text ? JSON.parse(text) : {})
+      } catch (error) {
+        reject(error)
+      }
+    })
+    request.on("error", reject)
+  })
+}
+
+function validatePinnedKeys(payload) {
+  if (!payload || !Array.isArray(payload.pinnedKeys)) return null
+  if (payload.pinnedKeys.length > 100) return null
+  const result = []
+  payload.pinnedKeys.forEach((value) => {
+    const key = String(value || "").trim()
+    if (!key || key.length > 200) return
+    if (result.indexOf(key) === -1) result.push(key)
+  })
+  return result
+}
+
+async function handlePinApi(request, response) {
+  try {
+    if (request.method === "GET") {
+      const row = getPinRow.get(PIN_STORAGE_KEY)
+      if (!row) {
+        sendJson(response, 200, { pinnedKeys: null, updatedAt: null })
+        return
+      }
+      const parsed = JSON.parse(row.value)
+      sendJson(response, 200, {
+        pinnedKeys: Array.isArray(parsed) ? parsed : null,
+        updatedAt: row.updated_at,
+      })
+      return
+    }
+
+    if (request.method === "PUT" || request.method === "POST") {
+      const body = await readJsonBody(request)
+      const pinnedKeys = validatePinnedKeys(body)
+      if (!pinnedKeys) {
+        sendJson(response, 400, { error: "invalid pinnedKeys" })
+        return
+      }
+      const updatedAt = new Date().toISOString()
+      upsertPinRow.run(PIN_STORAGE_KEY, JSON.stringify(pinnedKeys), updatedAt)
+      sendJson(response, 200, { pinnedKeys, updatedAt })
+      return
+    }
+
+    response.writeHead(405, { Allow: "GET, PUT" })
+    response.end()
+  } catch (error) {
+    sendJson(response, 500, { error: "pin api failed" })
+  }
 }
 
 /** 只接受 https origin：http 的脚本放进 https 页面会被浏览器按混合内容拦掉，纯属噪声 */
@@ -205,8 +302,14 @@ function resolveFile(requestPath) {
 
 const server = http.createServer((request, response) => {
   const requestPath = request.url || "/"
+  const pathname = requestPath.split("?")[0]
 
-  if (requestPath.split("?")[0] === INSPECTOR_ROUTE) {
+  if (pathname === PIN_API_ROUTE) {
+    handlePinApi(request, response)
+    return
+  }
+
+  if (pathname === INSPECTOR_ROUTE) {
     try {
       const script = fs.readFileSync(INSPECTOR_FILE)
       response.writeHead(200, {
